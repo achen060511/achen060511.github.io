@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>圣诞主题+温馨弹窗</title>
+    <style>
+        /* 1. 基础样式 + 圣诞页面样式（保留原代码） */
+        body {
+            background-color: #0b3954;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            font-family: 'Arial', sans-serif;
+            overflow: hidden;
+            position: relative; /* 关键：让弹窗能绝对定位在屏幕上 */
+        }
+
+        /* 雪花样式 */
+        .snowflake {
+            position: absolute;
+            color: #fff;
+            opacity: 0.8;
+            animation: fall linear infinite;
+            z-index: 1; /* 雪花在最下层 */
+        }
+        @keyframes fall { to { transform: translateY(100vh); } }
+
+        /* 圣诞树容器 */
+        .container {
+            text-align: center;
+            position: relative;
+            height: 450px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            z-index: 2; /* 圣诞树在雪花上层 */
+        }
+
+        /* 圣诞树主体 */
+        .christmas-tree {
+            position: relative;
+            width: 220px;
+            height: 320px;
+            margin: 0 auto;
+            cursor: pointer;
+            animation: sway 8s ease-in-out infinite;
+            transform-origin: bottom center;
+        }
+        @keyframes sway { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
+        .christmas-tree:hover { animation: shake 0.5s ease; }
+        @keyframes shake { 0%,100%{transform:rotate(0);}20%{transform:rotate(-5deg);}40%{transform:rotate(5deg);}60%{transform:rotate(-3deg);}80%{transform:rotate(3deg);} }
+
+        /* 圣诞树结构（顶部/中部/底部/树干） */
+        .tree-top { position: absolute; top:0; left:50%; transform: translateX(-50%); width:0; height:0; border-left:65px solid transparent; border-right:65px solid transparent; border-bottom:110px solid #2e7d32; }
+        .tree-middle { position: absolute; top:70px; left:50%; transform: translateX(-50%); width:0; height:0; border-left:85px solid transparent; border-right:85px solid transparent; border-bottom:130px solid #2e7d32; }
+        .tree-bottom { position: absolute; top:160px; left:50%; transform: translateX(-50%); width:0; height:0; border-left:105px solid transparent; border-right:105px solid transparent; border-bottom:150px solid #2e7d32; }
+        .tree-trunk { position: absolute; bottom:0; left:50%; transform: translateX(-50%); width:35px; height:60px; background-color: #8b4513; }
+
+        /* 圣诞装饰（球/星星/灯光） */
+        .ornament { position: absolute; width:22px; height:22px; border-radius:50%; animation: pulse 2s infinite alternate; }
+        @keyframes pulse { from { transform: scale(1); box-shadow: none; } to { transform: scale(1.2); box-shadow: 0 0 15px rgba(255,255,255,0.8); } }
+        .ornament.red { background-color: #d32f2f; animation-delay: 0s; }
+        .ornament.gold { background-color: #ffd700; animation-delay: 0.5s; }
+        .ornament.blue { background-color: #1976d2; animation-delay: 1s; }
+
+        .star { position: absolute; top:-25px; left:50%; transform: translateX(-50%); color:#ffd700; font-size:35px; text-shadow:0 0 15px #ffeb3b; animation: twinkle 1s infinite alternate, spin 8s linear infinite; }
+        @keyframes twinkle { from { opacity:0.7; } to { opacity:1; } }
+        @keyframes spin { from { transform: translateX(-50%) rotate(0deg); } to { transform: translateX(-50%) rotate(360deg); } }
+
+        .light { position: absolute; width:8px; height:8px; border-radius:50%; box-shadow:0 0 10px 2px currentColor; animation: lightFlash 3s infinite alternate; }
+        .light.yellow { color: #ffeb3b; } .light.pink { color: #e91e63; } .light.green { color: #4caf50; }
+        @keyframes lightFlash { 0%,70% { opacity:0.4; } 100% { opacity:1; } }
+
+        /* 礼物盒 */
+        .gifts-under-tree { position: relative; width:200px; height:80px; margin-top:-20px; z-index:5; }
+        .gift-container { position: absolute; bottom:0; left:50%; transform: translateX(-50%); width:120px; height:70px; cursor: pointer; z-index:10; }
+        .gift-box { position: relative; width:100%; height:100%; background-color:#e53935; transform-origin: top center; transition: transform 0.5s ease; }
+        .gift-lid.open { transform: rotateX(-110deg); }
+        .gift-ribbon1 { position: absolute; width:100%; height:18px; background-color:#ffeb3b; top:26px; z-index:2; }
+        .gift-ribbon2 { position: absolute; width:18px; height:100%; background-color:#ffeb3b; left:51px; z-index:2; }
+        .gift-lid { position: absolute; top:0; left:0; width:100%; height:22px; background-color:#c62828; border:2px solid #b71c1c; transform-origin: top center; transition: transform 0.5s ease; z-index:3; }
+        .gift-surprise { position: absolute; top:0; left:0; width:100%; height:100%; display:flex; justify-content:center; align-items:center; opacity:0; transition: opacity 0.3s ease 0.2s; }
+        .gift-surprise.show { opacity:1; }
+        .gift-surprise::after { content:'🎁'; font-size:35px; }
+        @keyframes bounce { 0%,100% { transform: translateY(0) translateX(-50%); } 50% { transform: translateY(-20px) translateX(-50%); } }
+        .bounce { animation: bounce 0.5s ease; }
+
+        /* 礼物盒弹出文字 */
+        .message { color:#fff; font-size:44px; opacity:0; position:absolute; transform:translate(0,0) scale(0.5); transition: opacity 0.6s ease, transform 0.8s cubic-bezier(0.18,0.89,0.32,1.28); text-shadow:0 0 10px rgba(255,255,255,0.8); width:300px; text-align:center; z-index:15; pointer-events:none; }
+        .message.show { opacity:1; transform:translate(0,0) scale(1); }
+
+        /* 2. 温馨提示弹窗样式（关键：模拟Python弹窗） */
+        .warm-tip {
+            position: absolute; /* 弹窗绝对定位在屏幕上 */
+            width: 250px;
+            height: 60px;
+            background-color: lightpink; /* 默认背景色，JS会随机修改 */
+            border-radius: 8px; /* 圆角更柔和 */
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2); /* 阴影增加层次感 */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: '微软雅黑', sans-serif;
+            font-size: 16px;
+            color: #333;
+            z-index: 100; /* 弹窗在最上层，不被遮挡 */
+            transition: opacity 0.3s ease;
+        }
+    </style>
+</head>
+<body>
+    <!-- 圣诞页面核心元素（保留原代码） -->
+    <div class="container">
+        <div class="christmas-tree" id="tree">
+            <div class="star">★</div>
+            <div class="tree-top"></div>
+            <div class="tree-middle"></div>
+            <div class="tree-bottom"></div>
+            <div class="tree-trunk"></div>
+            <!-- 装饰球 -->
+            <div class="ornament red" style="top:55px; left:75px;"></div>
+            <div class="ornament gold" style="top:95px; left:160px;"></div>
+            <div class="ornament blue" style="top:135px; left:65px;"></div>
+            <div class="ornament red" style="top:175px; left:170px;"></div>
+            <div class="ornament gold" style="top:215px; left:85px;"></div>
+            <div class="ornament blue" style="top:255px; left:150px;"></div>
+            <!-- 小灯 -->
+            <div class="light yellow" style="top:75px; left:105px; animation-delay:0s;"></div>
+            <div class="light pink" style="top:115px; left:135px; animation-delay:0.5s;"></div>
+            <div class="light green" style="top:155px; left:95px; animation-delay:1s;"></div>
+            <div class="light yellow" style="top:195px; left:145px; animation-delay:1.5s;"></div>
+            <div class="light pink" style="top:235px; left:115px; animation-delay:2s;"></div>
+        </div>
+        <!-- 礼物盒 -->
+        <div class="gifts-under-tree">
+            <div class="gift-container" id="giftContainer">
+                <div class="gift-lid" id="giftLid"></div>
+                <div class="gift-box" id="giftBox">
+                    <div class="gift-ribbon1"></div>
+                    <div class="gift-ribbon2"></div>
+                    <div class="gift-surprise" id="giftSurprise"></div>
+                </div>
+            </div>
+        </div>
+        <!-- 礼物盒弹出文字 -->
+        <div class="message" id="message">圣诞快乐！<br>这份惊喜送给你<br>祝你天天开心~</div>
+    </div>
+
+    <script>
+        // 1. 圣诞页面逻辑（保留原代码）
+        // 创建雪花
+        function createSnowflakes() {
+            const snowCount = 50;
+            for (let i = 0; i < snowCount; i++) {
+                const snowflake = document.createElement('div');
+                snowflake.classList.add('snowflake');
+                snowflake.textContent = '❄';
+                const size = Math.random() * 10 + 5;
+                snowflake.style.fontSize = `${size}px`;
+                snowflake.style.left = `${Math.random() * 100}vw`;
+                snowflake.style.top = `-${size}px`;
+                snowflake.style.animationDuration = `${Math.random() * 10 + 5}s`;
+                snowflake.style.animationDelay = `${Math.random() * 5}s`;
+                document.body.appendChild(snowflake);
+            }
+        }
+
+        // 礼物盒交互
+        const giftContainer = document.getElementById('giftContainer');
+        const giftLid = document.getElementById('giftLid');
+        const giftSurprise = document.getElementById('giftSurprise');
+        const message = document.getElementById('message');
+        let isOpen = false;
+
+        function getRandomPositionInGift() {
+            const giftRect = giftContainer.getBoundingClientRect();
+            const containerRect = document.querySelector('.container').getBoundingClientRect();
+            const minX = giftRect.left + 20 - containerRect.left;
+            const maxX = giftRect.right - 20 - containerRect.left;
+            const randomX = Math.random() * (maxX - minX) + minX;
+            const minY = giftRect.top + 10 - containerRect.top;
+            const maxY = giftRect.bottom - 10 - containerRect.top;
+            const randomY = Math.random() * (maxY - minY) + minY;
+            const targetMinX = containerRect.width / 2 - 100;
+            const targetMaxX = containerRect.width / 2 + 100;
+            const targetX = Math.random() * (targetMaxX - targetMinX) + targetMinX;
+            const targetY = 100 + Math.random() * 50;
+            return { startX: randomX, startY: randomY, targetX: targetX, targetY: targetY };
+        }
+
+        giftContainer.addEventListener('click', () => {
+            isOpen = !isOpen;
+            giftContainer.classList.add('bounce');
+            setTimeout(() => giftContainer.classList.remove('bounce'), 500);
+            if (isOpen) {
+                giftLid.classList.add('open');
+                giftSurprise.classList.add('show');
+                const positions = getRandomPositionInGift();
+                message.style.left = `${positions.startX}px`;
+                message.style.top = `${positions.startY}px`;
+                message.style.transform = `translate(-50%, -50%) scale(0.5)`;
+                message.classList.remove('show');
+                setTimeout(() => {
+                    message.style.left = `${positions.targetX}px`;
+                    message.style.top = `${positions.targetY}px`;
+                    message.classList.add('show');
+                }, 300);
+            } else {
+                giftLid.classList.remove('open');
+                giftSurprise.classList.remove('show');
+                message.classList.remove('show');
+            }
+        });
+
+        // 圣诞树点击交互
+        const tree = document.getElementById('tree');
+        tree.addEventListener('click', () => {
+            tree.style.animation = 'none';
+            setTimeout(() => tree.style.animation = 'sway 8s ease-in-out infinite', 500);
+        });
+
+        // 2. 温馨提示弹窗逻辑（JS模拟Python弹窗）
+        // 弹窗配置：文字列表、背景色列表
+        const tipTexts = [
+            '多喝水哦~', '保持微笑~', '元气满满~', '记得吃水果', '保持好心情',
+            '要爱自己~', '我想你了', '梦想成真', '期待下一次见面', '天天开心~',
+            '万事顺遂~', '早点休息！', '愿所有烦恼都消失', '别熬夜啦~', '今天过得开心嘛',
+            '天冷了，多穿衣服', '平安喜乐~', '多喜乐长安宁~'
+        ];
+        const tipColors = [
+            'lightpink', 'skyblue', 'lightgreen', 'lavender', 'lightyellow',
+            'plum', 'coral', 'bisque', 'aquamarine', 'mistyrose'
+        ];
+
+        // 创建单个弹窗
+        function createWarmTip() {
+            // 1. 创建弹窗元素
+            const tip = document.createElement('div');
+            tip.classList.add('warm-tip');
+
+            // 2. 随机配置：文字、背景色、位置
+            tip.textContent = tipTexts[Math.floor(Math.random() * tipTexts.length)];
+            tip.style.backgroundColor = tipColors[Math.floor(Math.random() * tipColors.length)];
+
+            // 随机位置（确保弹窗不超出屏幕）
+            const screenWidth = window.innerWidth;
+            const screenHeight = window.innerHeight;
+            const tipWidth = 250;
+            const tipHeight = 60;
+            const randomX = Math.floor(Math.random() * (screenWidth - tipWidth));
+            const randomY = Math.floor(Math.random() * (screenHeight - tipHeight));
+            tip.style.left = `${randomX}px`;
+            tip.style.top = `${randomY}px`;
+
+            // 3. 添加到页面
+            document.body.appendChild(tip);
+
+            // 4. 3秒后自动关闭弹窗（避免堆积）
+            setTimeout(() => {
+                tip.style.opacity = '0'; // 淡出效果
+                setTimeout(() => document.body.removeChild(tip), 300); // 完全移除
+            }, 3000);
+        }
+
+        // 批量创建弹窗（间隔0.5秒，共10个，避免同时弹出太突兀）
+        function createAllTips() {
+            let count = 0;
+            const tipInterval = setInterval(() => {
+                createWarmTip();
+                count++;
+                if (count >= 10) clearInterval(tipInterval); // 创建10个后停止
+            }, 500);
+        }
+
+        // 3. 页面加载完成后，同时启动两种效果
+        window.onload = function() {
+            createSnowflakes(); // 启动圣诞雪花
+            createAllTips();    // 启动温馨弹窗
+        };
+    </script>
+</body>
+</html>
